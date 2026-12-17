@@ -8136,8 +8136,10 @@ const INSTALLED_PRODUCTS = [
     desc:'Building information modelling (BIM) for architecture, MEP and structural engineering.',
     location:'C:\\Program Files\\Buildry 2025',
     size:'21.7 GB', installed:'Nov 12, 2024',
-    patch:'Update 2025.2 installed', upToDate:true,
+    availableVersion:'2025.3',
+    patch:'Update 2025.3 available', upToDate:false,
     updates:[
+      {id:'rvt-u3', label:'2025.3 Update', version:'2025.3', released:'Oct 14, 2025', status:'available'},
       {id:'rvt-u2', label:'2025.2 Update', version:'2025.2', released:'Feb 3, 2025',  status:'installed'},
       {id:'rvt-u1', label:'2025.1 Update', version:'2025.1', released:'Nov 12, 2024', status:'installed'},
     ],
@@ -12646,7 +12648,7 @@ const BELL_TRIGGER_ARMED = window.__bellTrigger === true;
 const BELL_TRIGGER_DELAY_MS = 20000;
 let bellTriggerTimer = null;
 function fireBellTrigger(){
-  routeOutcome('error', 'Forgeline 2025 couldn\u2019t install. Check your connection and retry.');
+  routeOutcome('error', 'Modelia 2026 couldn\u2019t install. Check your connection and retry.');
   pushBlocked('Restart your device to finish updating Roadwise 2024.');
 }
 function armBellTrigger(){
@@ -14862,25 +14864,30 @@ updateWindowState();
     var orig = window[name];
     if (typeof orig !== 'function') return;
     window[name] = function(){
+      var args = Array.prototype.slice.call(arguments);
+      var pre = {
+        sel: (typeof installSel !== 'undefined') ? { year: installSel.year, lang: installSel.lang } : null,
+        name: (args[0] != null && typeof findProduct === 'function' && findProduct(args[0])) ? findProduct(args[0]).name : null
+      };
       var r = orig.apply(this, arguments);
-      try { if (check.apply(null, arguments)) done(); } catch(e){}
+      try { if (check(args[0], pre)) done(); } catch(e){}
       return r;
     };
   }
   var hooks = {
-    1: ['launchProduct', function(id){ var p = findProduct(id); return p && !p.launchBlocked; }],
-    2: ['openProductDetail', function(id){ return !!findProduct(id); }],
-    3: ['updateProduct', function(id){ var p = findProduct(id); return p && !!p.updateState; }],
-    4: ['openBrowseDetail', function(id){ return !!findCatalog(id); }],
-    5: ['startEntitledInstall', function(id){ return !!findCatalog(id); }],
+    1: ['launchProduct', function(id){ var p = findProduct(id); return p && p.name === 'Mechanix' && !p.launchBlocked; }],
+    2: ['openProductDetail', function(id){ var p = findProduct(id); return p && p.name === 'Mechanix'; }],
+    3: ['updateProduct', function(id){ var p = findProduct(id); return p && p.name === 'Buildry' && !!p.updateState; }],
+    4: ['openBrowseDetail', function(id){ var c = findCatalog(id); return c && c.name === 'Draftly'; }],
+    5: ['startEntitledInstall', function(id, pre){ var c = findCatalog(id), sel = pre.sel; return c && c.name === 'Draftly' && sel && String(sel.year) === '2025' && sel.lang === 'German'; }],
     7: ['setHistoryFilter', function(v){ return v === 'failed' && section === 'history'; }],
-    8: ['finishUninstall', function(id){ return true; }]
+    8: ['finishUninstall', function(id, pre){ return pre.name === 'Mechanix'; }]
   };
   if (T === 6) { wrap('retryHistory', function(){ return true; }); wrap('openHistoryPage', function(rowId){ return !!rowId; }); }
   else if (hooks[T]) wrap(hooks[T][0], hooks[T][1]);
   if (T === 7) setTimeout(function(){
-    recordHistory('success', 'Forgeline 2025 installed.', { ts: Date.now() - 300000 });
-    recordHistory('failed', 'Roadwise 2024 couldn\u2019t update. Check your connection and retry.', { ts: Date.now() - 900000 });
+    recordHistory('success', 'Draftly 2025 installed.', { ts: Date.now() - 300000 });
+    recordHistory('failed', 'Modelia 2026 couldn\u2019t install. Check your connection and retry.', { ts: Date.now() - 900000 });
   }, 400);
 })();
 </script>

@@ -26,7 +26,7 @@ Each task has a start link. When the participant completes the task, `&success=t
 | Task 7 | `<site>/?task=7` | `<site>/?project=install&auth=in&persona=self&scenario=test-start&task=7&success=task-7` |
 | Task 8 | `<site>/?task=8` | `<site>/?project=install&auth=in&persona=self&scenario=test-start&task=8&success=task-8` |
 
-Success triggers: 1 launch a product, 2 open product details, 3 start an update, 4 open an entitled product's page, 5 start the install, 6 retry the failed item or open its row in History, 7 set the History status filter to Failed, 8 uninstall completes. Task 7's link pre-fills History with one success and one failure. Task 6's link also sets `trigger=bell`.
+Success triggers (only for these products): 1 launch Mechanix, 2 open Mechanix details, 3 start the Buildry 2025 update (a 2025.3 update is seeded in this build), 4 open Draftly in Browse, 5 start the Draftly install with release year 2025 and language German, 6 retry the failed item (Modelia 2026) or open its row in History, 7 set the History status filter to Failed, 8 Mechanix uninstall completes. Task 7's link pre-fills History with Draftly 2025 installed and Modelia 2026 failed. Task 6's link also sets `trigger=bell`.
 
 Task 6 link: about 20 seconds after the page loads, a failed install and a restart item appear in the notification bell. There is no pop-up, so participants have to notice the badge.
 
