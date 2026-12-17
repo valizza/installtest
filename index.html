@@ -15064,15 +15064,18 @@ updateWindowState();
     3: ['updateProduct', function(id){ var p = findProduct(id); return p && p.name === 'Buildry' && !!p.updateState; }],
     4: ['openBrowseDetail', function(id){ var c = findCatalog(id); return c && c.name === 'Draftly'; }],
     5: ['startEntitledInstall', function(id, pre){ var c = findCatalog(id), sel = pre.sel; return c && c.name === 'Draftly' && sel && String(sel.year) === '2025' && sel.lang === 'German'; }],
-    7: ['setHistoryFilter', function(v){ return v === 'failed' && section === 'history'; }],
+    7: ['setHistoryRange', function(v){ return (v === 'ytd' || v === 'year') && section === 'history'; }],
     8: ['finishUninstall', function(id, pre){ return pre.name === 'Mechanix'; }]
   };
   if (T === 6) wrap('retryHistory', function(){ return true; });
   else if (hooks[T]) wrap(hooks[T][0], hooks[T][1]);
   if (T === 4) wrap('goToSection', function(name){ return name === 'browse'; });
   if (T === 7) setTimeout(function(){
-    recordHistory('success', 'Draftly 2025 installed.', { ts: Date.now() - 300000 });
+    var n = new Date();
+    recordHistory('success', 'Draftly 2025 installed.', { ts: new Date(n.getFullYear(), n.getMonth() - 8, 14, 11, 0).getTime() });
+    recordHistory('success', 'Draftly 2025 update 2025.1.1 installed.', { ts: Date.now() - 26 * 3600000 });
     recordHistory('failed', 'Modelia 2026 couldn\u2019t install. Check your connection and retry.', { ts: Date.now() - 900000 });
+    historyRange = 'month';   // opens on This month, so the older install needs the date filter
   }, 400);
 })();
 </script>
