@@ -505,6 +505,10 @@ body{
 .notif-item--action{cursor:pointer}
 .notif-item--action:hover{background:rgba(0,0,0,.04)}
 .notif-item__link{margin-top:4px;font-size:12px;font-weight:600;color:#0b5fff}
+.notif-item__actions{display:flex;flex-wrap:wrap;gap:4px 16px}
+.notif-item__actions .notif-item__link{background:none;border:0;padding:0;font:inherit;font-size:12px;font-weight:600;color:#0b5fff;cursor:pointer;text-align:left}
+.notif-item__actions .notif-item__link:hover{text-decoration:underline}
+.notif-item__actions .notif-item__link:disabled{color:var(--ink-60,#6b7280);cursor:default;text-decoration:none;opacity:.6}
 .activity-hist__head{padding:12px 10px 4px;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-60)}
 .activity-row--hist .activity-row__meta{color:var(--ink-60);font-weight:400}
 .activity-row--failed .activity-row__meta{color:#9a2f12;font-weight:600}
@@ -5119,7 +5123,7 @@ function resolveBlocked(){
    place, so reminders never stack. Titles follow the OS wording rule. */
 const SCHED_STAGES = {
   d1:    { title:'Update scheduled', msg:'Buildry 2025 update 2025.2 and Draftly 2024 update 2024.0.1 will install tomorrow at 4:00 PM.' },
-  dday:  { title:'Updates today',    msg:'Buildry 2025 update 2025.2 and Draftly 2024 update 2024.0.1 will install today at 4:00 PM. Save your work.' },
+  dday:  { title:'Update today, Oct 12, 4:00 PM', msg:'Close your products, turn off sleep mode, and plug in your device before the scheduled update.' },
   retry: { title:'Updates today',    msg:'Buildry 2025 update 2025.2 and Draftly 2024 update 2024.0.1 will try again today at 4:00 PM. Attempt 2 of 3.' }
 };
 function raiseScheduleReminder(stage, time){
@@ -5362,7 +5366,10 @@ function renderNotifications() {
     const pin = n.pinned ? ' notif-item--pinned' : '';
     const attrs = n.action ? ` role="button" tabindex="0" onclick="handleNotifClick('${n.id}')"` : '';
     const tag = TAGS[n.kind] ? `<span class="notif-item__tag notif-item__tag--${({ sched:'digest', access:'digest', manual:'digest' })[n.kind] || n.kind}">${TAGS[n.kind]}</span>` : '';
-    const link = n.action ? `<div class="notif-item__link">${isFailedRetry(n) ? 'Retry' : (NOTIF_LINKS[n.action.type] || 'View in history')}</div>` : '';
+    const left = postponesLeft('m1');
+    const link = n.key === 'sched-reminder'
+      ? `<div class="notif-item__actions"><button class="notif-item__link" type="button" onclick="event.stopPropagation();runNotifAction({type:'schedule'})">View schedule</button><button class="notif-item__link" type="button" onclick="event.stopPropagation();postponeFromBell()"${left <= 0 ? ' disabled title="You can postpone an update up to ' + POSTPONE_MAX + ' times."' : ''}>Postpone to next day</button></div>`
+      : n.action ? `<div class="notif-item__link">${isFailedRetry(n) ? 'Retry' : (NOTIF_LINKS[n.action.type] || 'View in history')}</div>` : '';
     return `<div class="notif-item${unread}${act}${pin}"${attrs}>
       <span class="notif-item__icon">${icon}</span>
       <div class="notif-item__body">
@@ -7619,17 +7626,39 @@ function hidePostponeToast() {
   clearToasts();
 }
 
+/* An update can be postponed to the next day up to POSTPONE_MAX times; after that the
+   Postpone action is disabled (tile menu and bell reminder). */
+const POSTPONE_MAX = 3;
+const postponeCounts = {};
+function postponesLeft(id){ return POSTPONE_MAX - (postponeCounts[id] || 0); }
 function postponeToNextDay(dropdownId) {
   const dropdown = document.getElementById(dropdownId);
   const btn = dropdown?.querySelector('.postpone-btn');
   if (btn?.disabled) return;
+  if (postponesLeft(dropdownId) <= 0) return;
   closeDropdown(dropdownId);
   const tile = dropdown?.closest('.tile');
   const titleEl = tile?.querySelector('.tile-header-title');
   if (titleEl && /[A-Za-z]+\s+\d{1,2},\s+\d{4}/.test(titleEl.textContent)) {
+    if (!titleEl.dataset.orig) titleEl.dataset.orig = titleEl.textContent;
     titleEl.textContent = advanceHeaderDate(titleEl.textContent);
   }
+  postponeCounts[dropdownId] = (postponeCounts[dropdownId] || 0) + 1;
+  if (btn && postponesLeft(dropdownId) <= 0) { btn.disabled = true; btn.title = 'You can postpone an update up to ' + POSTPONE_MAX + ' times.'; }
   showPostponeToast();
+}
+/* "Postpone to next day" on the bell reminder postpones the Next update and clears the reminder. */
+function postponeFromBell(){
+  if (postponesLeft('m1') <= 0) return;
+  postponeToNextDay('m1');
+  notifLog = notifLog.filter(n => n.key !== 'sched-reminder');
+  recountUnread();
+}
+window.postponeFromBell = postponeFromBell;
+function resetPostpones(){
+  Object.keys(postponeCounts).forEach(k => delete postponeCounts[k]);
+  document.querySelectorAll('.postpone-btn').forEach(b => { b.disabled = false; b.removeAttribute('title'); });
+  document.querySelectorAll('.tile-header-title[data-orig]').forEach(t => { t.textContent = t.dataset.orig; delete t.dataset.orig; });
 }
 
 window.hidePostponeToast = hidePostponeToast;
@@ -7643,7 +7672,8 @@ function syncPostponeForTile(tile) {
   const isUpdating = [...tile.querySelectorAll('.update-item')].some(
     item => item.dataset.updateState === 'updating'
   );
-  btn.disabled = isUpdating;
+  const dd = btn.closest('.dropdown');
+  btn.disabled = isUpdating || (dd && postponesLeft(dd.id) <= 0);
 }
 
 function setUpdateRowWaiting(row) {
@@ -10635,6 +10665,7 @@ function finishActivityInstall(taskId){
 /* Reset the Install & Uninstall demo to a clean, seeded starting point. */
 function resetDemoState(){
   endLockDemoReview();
+  resetPostpones();
   machineRebootPending = false;
   rebootBannerDismissed = false;
   clearScheduledRebootBlocked();
