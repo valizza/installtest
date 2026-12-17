@@ -5543,7 +5543,7 @@ function seedBell(kind) {
   hist('success', 'Animo 2025 uninstalled.', T(11, 16, 5));
   hist('success', 'Draftly 2023 uninstalled.', T(3, 13, 20));
   const fus = hist('failed', 'Forgeline update 2.0.20 failed to install.', T(1, 17, 45));
-  hist('success', 'Draftly 2024 update 2024.1.2 installed.', T(1, 8, 30));
+  hist('success', 'Draftly 2025 update 2025.1.2 installed.', T(1, 8, 30));
   const rev = hist('success', 'Buildry 2025 installed.', T(0, Math.min(new Date().getHours(), 9), 42));
   if (kind === 'none') { activityHistory = []; renderActivity(); recountUnread(); return; }
   if (kind === 'alerts') {
@@ -15073,7 +15073,6 @@ updateWindowState();
   if (T === 7) setTimeout(function(){
     var n = new Date();
     recordHistory('success', 'Draftly 2025 installed.', { ts: new Date(n.getFullYear(), n.getMonth() - 8, 14, 11, 0).getTime() });
-    recordHistory('success', 'Draftly 2025 update 2025.1.1 installed.', { ts: Date.now() - 26 * 3600000 });
     recordHistory('failed', 'Modelia 2026 couldn\u2019t install. Check your connection and retry.', { ts: Date.now() - 900000 });
     historyRange = 'month';   // opens on This month, so the older install needs the date filter
   }, 400);
