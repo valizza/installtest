@@ -11,9 +11,11 @@
 <script>
   (function(){
     var q = new URLSearchParams(location.search);
-    window.__bellTrigger = q.get('trigger') === 'bell';
+    var tk = parseInt(q.get('task'), 10);
+    window.__task = (tk >= 1 && tk <= 8) ? tk : 0;
+    window.__bellTrigger = q.get('trigger') === 'bell' || window.__task === 6;
     if (!q.get('scenario')) {
-      var u = '?project=install&auth=in&persona=self&scenario=test-start' + (window.__bellTrigger ? '&trigger=bell' : '');
+      var u = '?project=install&auth=in&persona=self&scenario=test-start' + (window.__task ? '&task=' + window.__task : '') + (window.__bellTrigger ? '&trigger=bell' : '');
       history.replaceState(null, '', location.pathname + u);
     }
   })();
@@ -13183,7 +13185,9 @@ function syncUrl(){
   if (ui) p.set('ui', ui);
   // The Design notes panel sits beside any screen, so it has its own param rather than `ui`.
   if (devNotesOpen()) p.set('notes', 'open');
+  if (window.__task) p.set('task', window.__task);
   if (window.__bellTrigger) p.set('trigger', 'bell');
+  if (window.__successDone) p.set('success', 'task-' + window.__task);
   const qs = p.toString();
   const url = location.pathname + (qs ? '?' + qs : '');
   if (url === location.pathname + location.search) return;   // unchanged → no history noise
@@ -14838,6 +14842,46 @@ updateWindowState();
     clearTimeout(timers.get(el));
     timers.set(el, setTimeout(() => el.classList.remove('is-scrolling'), HIDE_DELAY));
   }, true);
+})();
+</script>
+<script id="test-task-layer">
+/* Usability test layer: per-task start links (?task=1..8) and success URLs (&success=task-N).
+   When the participant completes the task, the address bar gains &success=task-N so
+   usertesting.com can match it as the task's success URL. Only runs when ?task= is present. */
+(function(){
+  var T = window.__task;
+  if (!T) return;
+  function done(){
+    if (window.__successDone) return;
+    window.__successDone = true;
+    var p = new URLSearchParams(location.search);
+    p.set('success', 'task-' + T);
+    history.pushState(null, '', location.pathname + '?' + p.toString());
+  }
+  function wrap(name, check){
+    var orig = window[name];
+    if (typeof orig !== 'function') return;
+    window[name] = function(){
+      var r = orig.apply(this, arguments);
+      try { if (check.apply(null, arguments)) done(); } catch(e){}
+      return r;
+    };
+  }
+  var hooks = {
+    1: ['launchProduct', function(id){ var p = findProduct(id); return p && !p.launchBlocked; }],
+    2: ['openProductDetail', function(id){ return !!findProduct(id); }],
+    3: ['updateProduct', function(id){ var p = findProduct(id); return p && !!p.updateState; }],
+    4: ['openBrowseDetail', function(id){ return !!findCatalog(id); }],
+    5: ['startEntitledInstall', function(id){ return !!findCatalog(id); }],
+    7: ['setHistoryFilter', function(v){ return v === 'failed' && section === 'history'; }],
+    8: ['finishUninstall', function(id){ return true; }]
+  };
+  if (T === 6) { wrap('retryHistory', function(){ return true; }); wrap('openHistoryPage', function(rowId){ return !!rowId; }); }
+  else if (hooks[T]) wrap(hooks[T][0], hooks[T][1]);
+  if (T === 7) setTimeout(function(){
+    recordHistory('success', 'Forgeline 2025 installed.', { ts: Date.now() - 300000 });
+    recordHistory('failed', 'Roadwise 2024 couldn\u2019t update. Check your connection and retry.', { ts: Date.now() - 900000 });
+  }, 400);
 })();
 </script>
 </body>

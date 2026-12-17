@@ -11,10 +11,27 @@ Replace `<site>` with the GitHub Pages address of this repo.
 | Start of the test (tasks 1 to 5, 7, 8) | `<site>/` |
 | Task 6, notice and handle a problem | `<site>/?trigger=bell` |
 
+## Task links and success URLs (usertesting.com)
+
+Each task has a start link. When the participant completes the task, `&success=task-N` is added to the address bar. Set that as the task's success URL in usertesting.com (match on "contains" `success=task-N`).
+
+| Task | Start link | Success URL (appears when done) |
+| --- | --- | --- |
+| Task 1 | `<site>/?task=1` | `<site>/?project=install&auth=in&persona=self&scenario=test-start&task=1&success=task-1` |
+| Task 2 | `<site>/?task=2` | `<site>/?project=install&auth=in&persona=self&scenario=test-start&task=2&success=task-2` |
+| Task 3 | `<site>/?task=3` | `<site>/?project=install&auth=in&persona=self&scenario=test-start&task=3&success=task-3` |
+| Task 4 | `<site>/?task=4` | `<site>/?project=install&auth=in&persona=self&scenario=test-start&task=4&success=task-4` |
+| Task 5 | `<site>/?task=5` | `<site>/?project=install&auth=in&persona=self&scenario=test-start&task=5&success=task-5` |
+| Task 6 | `<site>/?task=6` | `<site>/?project=install&auth=in&persona=self&scenario=test-start&task=6&success=task-6` |
+| Task 7 | `<site>/?task=7` | `<site>/?project=install&auth=in&persona=self&scenario=test-start&task=7&success=task-7` |
+| Task 8 | `<site>/?task=8` | `<site>/?project=install&auth=in&persona=self&scenario=test-start&task=8&success=task-8` |
+
+Success triggers: 1 launch a product, 2 open product details, 3 start an update, 4 open an entitled product's page, 5 start the install, 6 retry the failed item or open its row in History, 7 set the History status filter to Failed, 8 uninstall completes. Task 7's link pre-fills History with one success and one failure. Task 6's link also sets `trigger=bell`.
+
 Task 6 link: about 20 seconds after the page loads, a failed install and a restart item appear in the notification bell. There is no pop-up, so participants have to notice the badge.
 
 Open the task 6 link in a fresh tab for each participant. Reloading it starts the 20 second timer again.
 
 ## Rebuilding
 
-`index.html` is generated from the design prototype by a build script that removes the design notes and changelogs, hides the review controls and adds the test start and bell trigger. Do not edit it by hand.
+`index.html` is generated from the design prototype by a build script that removes the design notes and changelogs, hides the review controls and adds the test start and bell trigger. Do not edit it by hand. The task layer (`test-task-layer` script, plus the `task` and `success` lines in `syncUrl`) was patched in directly, so add it to the build script before the next rebuild.
