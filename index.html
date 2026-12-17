@@ -3008,7 +3008,7 @@ body.dn-open{padding-right:calc(var(--dn-w,340px) + 16px)}   /* the app window r
         <div class="empty-card hidden" id="scheduledEmpty">No updates scheduled by your admin yet.</div>
         <div class="tile">
           <div class="tile-header">
-            <span class="tile-header-title">Next update: Oct 12, 2024, at 4:00 PM</span>
+            <span class="tile-header-title">Next update: Oct 12, 2026, at 4:00 PM</span>
             <div style="position:relative">
               <button class="more-btn" onclick="toggleDropdown('m1')" aria-label="More options">
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="4" cy="12" r="1.75" fill="currentColor"/><circle cx="12" cy="12" r="1.75" fill="currentColor"/><circle cx="20" cy="12" r="1.75" fill="currentColor"/></svg>
@@ -3054,7 +3054,7 @@ body.dn-open{padding-right:calc(var(--dn-w,340px) + 16px)}   /* the app window r
 
         <div class="tile" id="fusionTile">
           <div class="tile-header">
-            <span class="tile-header-title">Oct 12, 2024, at 8:00 PM</span>
+            <span class="tile-header-title">Oct 12, 2026, at 8:00 PM</span>
             <div style="position:relative">
               <button class="more-btn" onclick="toggleDropdown('m2')" aria-label="More options">
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="4" cy="12" r="1.75" fill="currentColor"/><circle cx="12" cy="12" r="1.75" fill="currentColor"/><circle cx="20" cy="12" r="1.75" fill="currentColor"/></svg>
@@ -4567,8 +4567,8 @@ body.dn-open{padding-right:calc(var(--dn-w,340px) + 16px)}   /* the app window r
       <svg width="22" height="17" viewBox="0 0 28 16" fill="none"><rect x="1" y="3" width="22" height="10" rx="2.5" stroke="currentColor" stroke-width="1.5"/><rect x="3.5" y="5.5" width="13" height="5" rx="1" fill="currentColor"/><rect x="24.5" y="6" width="2" height="4" rx="1" fill="currentColor"/></svg>
     </div>
     <div class="taskbar__clock">
-      <div>11:00 AM</div>
-      <div>1/30/2026</div>
+      <div>3:00 PM</div>
+      <div>10/12/2026</div>
     </div>
   </div>
 </div>
@@ -5121,9 +5121,9 @@ function resolveBlocked(){
    D-Day (1 h before) and the D-Day reminder on each retry day. One bell entry per schedule, updated in
    place, so reminders never stack. Titles follow the OS wording rule. */
 const SCHED_STAGES = {
-  d1:    { title:'Update scheduled', msg:'Draftly 2025 update 2025.1.1 will install tomorrow at 6:00 PM.' },
-  dday:  { title:'Updates today',    msg:'Draftly 2025 update 2025.1.1 will install today at 6:00 PM. Save your work.' },
-  retry: { title:'Updates today',    msg:'Draftly 2025 update 2025.1.1 will try again today at 6:00 PM. Attempt 2 of 3.' }
+  d1:    { title:'Update scheduled', msg:'Buildry 2025 update 2025.2 and Draftly 2024 update 2024.0.1 will install tomorrow at 4:00 PM.' },
+  dday:  { title:'Updates today',    msg:'Buildry 2025 update 2025.2 and Draftly 2024 update 2024.0.1 will install today at 4:00 PM. Save your work.' },
+  retry: { title:'Updates today',    msg:'Buildry 2025 update 2025.2 and Draftly 2024 update 2024.0.1 will try again today at 4:00 PM. Attempt 2 of 3.' }
 };
 function raiseScheduleReminder(stage, time){
   const s = SCHED_STAGES[stage]; if (!s) return;
@@ -5421,13 +5421,15 @@ function seedBell(kind) {
     const pus = hist('failed', 'Forgeline 2025 couldn’t install. Check your connection and retry.', Date.now() - 600000);
     logNotification('error', 'Forgeline 2025 couldn’t install. Check your connection and retry.', '10:05 AM', { type:'history', id:pus }, { kind:'failed', unread:true });
     logNotification('error', 'Restart your device to finish updating Roadwise 2024.', '10:12 AM', { type:'reboot' }, { kind:'blocked', pinned:true, unread:true });
-    raiseScheduleReminder('dday', '10:18 AM');   // scheduled-update reminder (OS 4B)
+    raiseScheduleReminder('dday', '3:00 PM');   // scheduled-update reminder (OS 4B)
     logNotification('info', 'Your admin has scheduled a new update.', '10:20 AM', { type:'schedule' }, { kind:'sched', unread:true });   // admin announcement (Release 1)
   } else if (kind === 'digest') {
     routeOutcome('success', 'Draftly 2024 update 2024.1.3 installed.', { scheduled:true });
     routeOutcome('success', 'Buildry 2025 update 2025.1.1 installed.', { scheduled:true });
     routeOutcome('success', 'Roadwise 2025 update 2025.0.2 installed.', { scheduled:true });
     routeOutcome('error', 'Forgeline update 2.0.21 failed to install.', { scheduled:true });
+  } else if (kind === 'reminder') {
+    raiseScheduleReminder('dday', '3:00 PM');   // default bell: only the scheduled-update reminder (matches the 4:00 PM schedule, desktop clock 3:00 PM)
   } else if (kind === 'admin' || kind === 'admin-schedule') {
     // Admin announcements: not outcomes, so they never touch History.
     if (kind === 'admin' && !(typeof mvp1HidesPackages === 'function' && mvp1HidesPackages())) {
@@ -5453,17 +5455,17 @@ function seedBell(kind) {
       routeOutcome('success', 'Draftly 2024 update 2024.1.3 installed.', { scheduled:true });
       routeOutcome('success', 'Buildry 2025 update 2025.1.1 installed.', { scheduled:true });
       routeOutcome('error', 'Forgeline update 2.0.21 failed to install.', { scheduled:true });
-      raiseScheduleReminder('dday', '10:15 AM');
+      raiseScheduleReminder('dday', '3:00 PM');
       logNotification('info', 'Your admin has scheduled a new update.', '10:20 AM', { type:'schedule' }, { kind:'sched', unread:true });
       pushBlocked('Restart your device to finish updating Roadwise 2024.');
     }
     if (kind === 'sched-d1') raiseScheduleReminder('d1', '10:20 AM');
-    if (kind === 'sched-dday') raiseScheduleReminder('dday', '10:20 AM');
+    if (kind === 'sched-dday') raiseScheduleReminder('dday', '3:00 PM');
     if (kind === 'sched-retry') raiseScheduleReminder('retry', '10:20 AM');
   }
   recountUnread();
 }
-function seedNotifications() { seedBell('alerts'); }
+function seedNotifications() { seedBell('reminder'); }
 
 function clearToasts() {
   Object.keys(toastTimers).forEach(k => { clearTimeout(toastTimers[k]); delete toastTimers[k]; });
@@ -12674,7 +12676,7 @@ handleToastAction = function(t){
 
 const SCENES = [
   { group:'MVP1 — Release 1', projects:['install'], items:[
-    { id:'test-start', label:'Usability test — start', run(){ setMvp1Mode(true); navLogin(); resetDemoState(); goToSection(window.__task === 1 ? 'browse' : 'products'); seedBell('empty'); armBellTrigger(); } },
+    { id:'test-start', label:'Usability test — start', run(){ setMvp1Mode(true); navLogin(); resetDemoState(); goToSection(window.__task === 1 ? 'browse' : 'products'); seedBell('reminder'); armBellTrigger(); } },
     { id:'mvp1', label:'Overview & checklist (start here)', run(){ setMvp1Mode(true); navLogin(); goToSection('mvp1'); } },
     // Signed out (UXQ-09): local-only surfaces stay; the Access info toast carries the sign-in cue (no in-page banner).
     { id:'mvp1-so-products', label:'Signed out — My Products (local only)', run(){
