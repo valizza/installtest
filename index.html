@@ -2112,6 +2112,8 @@ body.dn-open{padding-right:calc(var(--dn-w,340px) + 16px)}   /* the app window r
 }
 .mp-status__dot{width:7px;height:7px;border-radius:50%;background:#2D7738;flex-shrink:0}
 .mp-status--update{color:#8a4b00}
+.mp-status--error{color:#9a2f12}
+.mp-status--error .mp-status__dot{background:#d33a1a}
 .mp-status--update .mp-status__dot{background:#B85C00}
 .mp-status--reboot{color:var(--ink)}
 .mp-status__alert-icon{display:block;flex-shrink:0;width:20px;height:20px;object-fit:contain}
@@ -5035,6 +5037,10 @@ function notifTimeNow() {
   return new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 }
 function logNotification(severity, message, time, action, extra) {
+  if (action && action.type === 'history' && extra && extra.kind === 'failed') {
+    const e = activityHistory.find(x => x.id === action.id);
+    if (e) e.attention = true;   // unresolved failure: keeps its card on Installed products until retried
+  }
   notifLog.unshift(Object.assign({ id: 'n' + (++notifSeq), severity, message, time: time || notifTimeNow(), action: action || null }, extra || {}));
   if (notifLog.length > 50) notifLog = notifLog.slice(0, 50);
 }
@@ -5103,10 +5109,12 @@ function addToDigest(severity, histId){
 }
 function routeOutcome(severity, message, extra){
   extra = extra || {};
+  if (extra.skipHistory) return;   // retry confirmations: the retried History row already carries the result
   const hid = recordHistory(severity === 'error' ? 'failed' : 'success', message, extra);
   const action = { type:'history', id:hid };
   if (extra.scheduled) { addToDigest(severity, hid); return; }
   if (severity === 'error') pushNotification('error', message, action, { kind:'failed' });
+  if (severity === 'error' && typeof renderProductsGrid === 'function' && section === 'products') renderProductsGrid();
   // Success never reaches the bell, watched or not: it lives in History only.
 }
 function pushBlocked(message){
@@ -5144,20 +5152,138 @@ function raiseAccessNotice(kind, time){
 function raiseManualUpdate(time){
   logNotification('info', 'A new update is available for Forgeline.', time, { type:'manualUpdates' }, { kind:'manual', unread:true });
 }
+/* ── Retry runs the action again, visibly ────────────────────────────────
+   Retry (toast, bell, History row, Activity, failed card) starts the failed install or
+   update again. The product shows its progress on Installed products, in Activity and,
+   for updates, on the Updates tab. The History row reads "Retrying…" until it finishes. */
+function parseFailureMessage(msg){
+  let m;
+  if ((m = /^(.+?) update (\S+?) failed to install\.?$/.exec(msg))) return { kind:'update', label:m[1], version:m[2] };
+  if ((m = /^(.+?) couldn[’']t install\./.exec(msg))) return { kind:'install', label:m[1] };
+  if ((m = /^(.+?) (?:couldn[’']t uninstall|failed to uninstall)\.?/.exec(msg))) return { kind:'uninstall', label:m[1] };
+  return null;
+}
+function failureLabelMatches(p, label){
+  const rel = p.release ? ' ' + p.release : '';
+  return label === p.name + rel || label === p.name;
+}
+function failureCatalog(label){
+  const m = /^(.*?)(?: (\d{4}))?$/.exec(label);
+  const name = m[1] === 'Forgeline' ? 'Forgeline' : m[1];
+  const c = CATALOG.find(x => x.name === name);
+  return c ? { c, year: m[2] || String(RELEASE_WINDOW[0]) } : null;
+}
+function failedEntryFor(p){
+  return activityHistory.find(h => {
+    if (!h.attention || h.status !== 'failed') return false;
+    const f = parseFailureMessage(h.message);
+    return f && f.kind !== 'install' && failureLabelMatches(p, f.label);
+  });
+}
+function failedInstallGhosts(){
+  const out = [];
+  activityHistory.forEach(h => {
+    if (!h.attention || h.status !== 'failed') return;
+    const f = parseFailureMessage(h.message);
+    if (!f || f.kind !== 'install') return;
+    const hit = failureCatalog(f.label);
+    if (!hit) return;
+    const pid = (hit.c.cloud ? hit.c.id.replace(/^cat-/, '') : hit.c.id.replace(/^cat-/, '') + '-' + hit.year);
+    if (installedState.some(p => p.id === pid)) return;
+    out.push({ h, f, c:hit.c });
+  });
+  return out;
+}
+function failedFooterHTML(h, text){
+  return `<span class="mp-status mp-status--error"><span class="mp-status__dot"></span>${text}</span>
+    <span style="flex:1"></span>
+    <button class="btn-filled btn-launch" type="button" onclick="retryHistory('${h.id}')">Retry</button>`;
+}
+function failedGhostCardHTML(g){
+  return `<div class="mp-card mp-card--failed" id="mpfail-${g.h.id}">
+    <div class="mp-card__main" style="cursor:default">
+      <div class="mp-card__head">
+        ${iconHTML(g.c.icon, 44)}
+        <div class="mp-card__titles">
+          <div class="mp-card__title">${escHtml(g.f.label)}</div>
+          <div class="mp-card__year">Not installed</div>
+        </div>
+      </div>
+    </div>
+    <div class="mp-card__footer">${failedFooterHTML(g.h, 'Couldn’t install')}</div>
+  </div>`;
+}
+/* The Updates tab lists a retried update even when it was not on the list before. */
+function ensureUpdateRow(p){
+  if (document.querySelector('.update-item[data-product-id="' + p.id + '"]')) return;
+  const body = document.querySelector('#unscheduledContent .tile-body');
+  if (!body) return;
+  const row = document.createElement('div');
+  row.className = 'update-item';
+  row.dataset.productId = p.id;
+  row.innerHTML = `<div class="product-info"><div class="product-icon" style="display:flex;align-items:center;justify-content:center">${iconHTML(p.icon, 36)}</div>
+    <div><div class="product-name">${escHtml(p.name + (p.release ? ' ' + p.release : ''))}</div>
+    <div class="product-meta">v ${escHtml(p.availableVersion || p.version)}</div></div></div>
+    <div class="update-desc"></div>
+    <div class="update-actions"><button class="btn-outlined" type="button" onclick="startUpdate(this)">Update</button></div>`;
+  body.appendChild(row);
+}
+function completeRetry(hid){
+  const h = activityHistory.find(x => x.id === hid);
+  if (!h) return;
+  h.status = 'success'; h.note = 'Succeeded on retry'; h.attention = false;
+  renderActivity();
+  if (section === 'history') renderHistoryPage();
+}
+function startRetryRun(h, f){
+  if (f.kind === 'update') {
+    const p = installedState.find(x => failureLabelMatches(x, f.label));
+    if (!p) return false;
+    p.upToDate = false; p.updateKind = 'update';
+    if (f.version) p.availableVersion = f.version;
+    p._retryHid = h.id; h._pid = p.id;
+    ensureUpdateRow(p);
+    updateProduct(p.id);
+    return !!p.updateState;
+  }
+  if (f.kind === 'install') {
+    const hit = failureCatalog(f.label);
+    if (!hit) return false;
+    const before = new Set(installedState.map(x => x.id));
+    const prod = catalogToProduct(hit.c.id, hit.year, hit.c.languages && hit.c.languages[0]);
+    if (!prod) return false;
+    if (before.has(prod.id)) return false;
+    prod.upToDate = false; prod.availableVersion = prod.version; prod.updateKind = 'install'; prod._retryHid = h.id; h._pid = prod.id;
+    installedState.unshift(prod);
+    updateProduct(prod.id);
+    return !!prod.updateState;
+  }
+  if (f.kind === 'uninstall') {
+    const p = installedState.find(x => failureLabelMatches(x, f.label));
+    if (!p) return false;
+    p._retryHid = h.id; h._pid = p.id;
+    enqueueUninstall(p.id);
+    return true;
+  }
+  return false;
+}
 function retryHistory(id){
   const h = activityHistory.find(x => x.id === id);
   if (!h || h.status !== 'failed') return;
-  h.status = 'success';
-  h.note = 'Succeeded on retry';
   notifLog = notifLog.filter(n => !(n.action && n.action.type === 'history' && n.action.id === id && n.kind === 'failed'));
   recountUnread();
+  const f = parseFailureMessage(h.message);
+  h.attention = false;
+  h.status = 'retrying'; h.note = 'Retrying…';
+  if (!f || !startRetryRun(h, f)) completeRetry(id);   // nothing to run in the demo: resolve straight away
   renderActivity();
-  if (section === 'history') renderHistoryPage();
+  goToSection('products');   // never stay on the page Retry was clicked on: show the product being worked on
+  if (h._pid) setTimeout(() => pulseHighlight(document.getElementById('mpcard-' + h._pid)), 60);   // bring the retried card into view
 }
 window.retryHistory = retryHistory;
 function historyRowHTML(h, idPrefix){
   const failed = h.status === 'failed';
-  const icon = TOAST_ICONS[failed ? 'error' : 'success'];
+  const icon = TOAST_ICONS[failed ? 'error' : (h.status === 'retrying' ? 'info' : 'success')];
   const meta = h.time + (h.note ? ' · ' + h.note : (failed ? ' · Failed' : ''));
   const retry = failed
     ? `<button class="activity-cancel" type="button" onclick="event.stopPropagation(); retryHistory('${h.id}')">Retry</button>` : '';
@@ -7861,16 +7987,21 @@ function cancelProductUpdate(id) {
 function finishProductUpdate(id) {
   const p = findProduct(id);
   if (!p) return;
+  const wasInstall = p.updateKind === 'install';
+  const retryHid = p._retryHid;
+  delete p.updateKind; delete p._retryHid;
   const label = `${p.name}${p.release ? ' ' + p.release : ''}`;
   p.updateState = null;
   p.upToDate = true;
   if (p.availableVersion) p.version = p.availableVersion;   // advance to the version we just installed
-  p.patch = 'Update ' + p.version + ' installed';
+  p.patch = wasInstall ? 'Just installed' : 'Update ' + p.version + ' installed';
   delete p.progress;
-  flashActivityDone({ key:`up-${id}`, icon:p.icon, name:label, label:'Update installed successfully' });
+  flashActivityDone({ key:`up-${id}`, icon:p.icon, name:label, label: wasInstall ? 'Installed' : 'Update installed successfully' });
   const row = document.querySelector('.update-item[data-product-id="' + id + '"]');
-  if (row) completeUpdate(row);  // reuse: success toast + OS notification + row/tile removal
-  else addToast('success', 'Update installed successfully');
+  if (wasInstall) addToast('success', `${label} installed`, undefined, undefined, { skipHistory:true });
+  else if (row) completeUpdate(row);  // reuse: success toast + OS notification + row/tile removal
+  else addToast('success', 'Update installed successfully', undefined, undefined, retryHid ? { skipHistory:true } : undefined);
+  if (retryHid) completeRetry(retryHid);
   renderProductsGrid();          // card now shows "Up to date"
   renderActivity();
 }
@@ -7891,14 +8022,15 @@ function updateProgressCardFooter(p) {
   ];
   const kebab = mpMoreKebabHTML(p, menu);
   if (p.updateState === 'waiting') {
-    return `<span class="mp-status mp-status--update"><span class="mp-status__dot"></span>Waiting to update…</span>
+    const inst = p.updateKind === 'install';
+    return `<span class="mp-status mp-status--update"><span class="mp-status__dot"></span>${inst ? 'Waiting to install…' : 'Waiting to update…'}</span>
        <span style="flex:1"></span>
-       <button class="btn-outlined" type="button" onclick="cancelProductUpdate('${id}')">Cancel</button>
+       ${inst ? '' : `<button class="btn-outlined" type="button" onclick="cancelProductUpdate('${id}')">Cancel</button>`}
        ${kebab}`;
   }
   if (p.updateState === 'updating') {
     const r = Math.round(p.progress || 0);
-    const lbl = activityRunningLabel('update', r);
+    const lbl = activityRunningLabel(p.updateKind === 'install' ? 'install' : 'update', r);
     return `<div class="mp-update-prog">
          <div class="update-progress-bar"><div class="update-progress-fill" data-mpfill style="width:${r}%"></div></div>
          <div class="update-progress-meta"><span>${lbl}</span><span data-mppct>${r}%</span></div>
@@ -8842,7 +8974,9 @@ function renderProductsGrid() {
   // Future concept: each installed admin-deployed package sits at the top as its own unit.
   if (!mvp1HidesPackages() && productFilterName === 'all' && productFilterYear === 'all' && !productQuery)
     assignedPackages.filter(pk => pk.installed).forEach(pk => grid.insertAdjacentHTML('beforeend', packageCardHTML(pk)));
-  const list = installedState.filter(productFilterMatch);
+  const list = installedState.filter(productFilterMatch).sort((a, b) => (b._retryHid ? 1 : 0) - (a._retryHid ? 1 : 0));   // a retried product sits first
+  if (productFilterName === 'all' && productFilterYear === 'all' && !productQuery)
+    failedInstallGhosts().forEach(g => grid.insertAdjacentHTML('beforeend', failedGhostCardHTML(g)));
   list.forEach(p => {
     // Preserve any in-flight uninstall state across a full grid rebuild, so a
     // busy card never falls back to the idle footer (which exposes Launch).
@@ -8871,7 +9005,7 @@ function renderProductsGrid() {
       <div class="mp-card__footer" id="mpfoot-${p.id}">${st ? busyFooterInner(p, st) : (upd ? updateProgressCardFooter(p) : cardFooterInner(p))}</div>`;
     grid.appendChild(card);
   });
-  if (empty) empty.classList.toggle('hidden', installedState.length !== 0);
+  if (empty) empty.classList.toggle('hidden', installedState.length !== 0 || failedInstallGhosts().length !== 0);
   const noRes = document.getElementById('productsNoResults');
   if (noRes) {
     const show = installedState.length > 0 && list.length === 0;
@@ -9092,6 +9226,8 @@ function pendingRebootCardFooter(p) {
 }
 
 function cardFooterInner(p) {
+  const failedEntry = !p.updateState && failedEntryFor(p);
+  if (failedEntry) return failedFooterHTML(failedEntry, parseFailureMessage(failedEntry.message).kind === 'uninstall' ? 'Couldn\u2019t uninstall' : 'Update failed');
   if (p.pendingReboot) return pendingRebootCardFooter(p);
   if (p.launchBlocked) return launchBlockedCardFooter(p);
   if (p.repair) return repairFooterInner(p);   // AO-8: repair / clean reinstall in flight
@@ -9200,8 +9336,10 @@ function collectActivities() {
   });
   installedState.forEach(p => {
     if (p.updateState === 'waiting' || p.updateState === 'updating') {
-      tasks.push({ type:'update', id:p.id, icon:p.icon, name:`${p.name}${p.release ? ' ' + p.release : ''}`,
+      const inst = p.updateKind === 'install';
+      tasks.push({ type: inst ? 'install' : 'update', id:p.id, icon:p.icon, name:`${p.name}${p.release ? ' ' + p.release : ''}`,
         state: p.updateState === 'updating' ? 'running' : 'waiting',
+        waitingLabel: inst ? 'Waiting to install…' : undefined,
         progress: p.updateState === 'updating' ? Math.round(p.progress || 0) : null });
     }
     if (p.launching) {
@@ -11473,6 +11611,8 @@ function drainUninstallQueue() {
 }
 
 function finishUninstall(id) {
+  const _rh = (findProduct(id) || {})._retryHid;
+  if (_rh) setTimeout(() => completeRetry(_rh), 0);   // a retried uninstall resolves its History row
   const p = findProduct(id);
   const label = p ? `${p.name}${p.release ? ' ' + p.release : ''}` : '';
   if (p) {
