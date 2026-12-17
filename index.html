@@ -5287,9 +5287,12 @@ function renderHistoryPage(){
 
 /* A notification can carry an `action` describing where clicking it should take
    the user; clicking routes there and briefly highlights the target. */
+/* A failed install in the bell offers Retry (not "View in history"): it retries that item. */
+function isFailedRetry(n){ return !!(n && n.kind === 'failed' && n.action && n.action.type === 'history'); }
 function handleNotifClick(id){
   const n = notifLog.find(x => x.id === id);
   if (!n || !n.action) return;
+  if (isFailedRetry(n)) { retryHistory(n.action.id); return; }
   runNotifAction(n.action);
 }
 function runNotifAction(action){
@@ -5362,7 +5365,7 @@ function renderNotifications() {
     const pin = n.pinned ? ' notif-item--pinned' : '';
     const attrs = n.action ? ` role="button" tabindex="0" onclick="handleNotifClick('${n.id}')"` : '';
     const tag = TAGS[n.kind] ? `<span class="notif-item__tag notif-item__tag--${({ sched:'digest', access:'digest', manual:'digest' })[n.kind] || n.kind}">${TAGS[n.kind]}</span>` : '';
-    const link = n.action ? `<div class="notif-item__link">${NOTIF_LINKS[n.action.type] || 'View in history'}</div>` : '';
+    const link = n.action ? `<div class="notif-item__link">${isFailedRetry(n) ? 'Retry' : (NOTIF_LINKS[n.action.type] || 'View in history')}</div>` : '';
     return `<div class="notif-item${unread}${act}${pin}"${attrs}>
       <span class="notif-item__icon">${icon}</span>
       <div class="notif-item__body">
