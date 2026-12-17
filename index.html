@@ -12649,8 +12649,11 @@ const BELL_TRIGGER_DELAY_MS = 5000;
 let bellTriggerTimer = null;
 function fireBellTrigger(){
   window.__bellFired = true;
-  routeOutcome('error', 'Modelia 2026 couldn\u2019t install. Check your connection and retry.');
-  addToast('error', 'Modelia 2026 couldn\u2019t install. Check your connection and retry.');
+  // addToast routes the failure to History and the bell itself, so do not call routeOutcome too.
+  const msg = 'Modelia 2026 couldn\u2019t install. Check your connection and retry.';
+  addToast('error', msg, 'Retry', undefined, { testRetry:true });
+  const row = activityHistory.find(h => h.status === 'failed' && h.message === msg);
+  window.__bellHid = row && row.id;
   pushBlocked('Restart your device to finish updating Roadwise 2024.');
 }
 function armBellTrigger(){
@@ -12659,6 +12662,12 @@ function armBellTrigger(){
   bellTriggerTimer = setTimeout(() => { bellTriggerTimer = null; fireBellTrigger(); }, BELL_TRIGGER_DELAY_MS);
 }
 window.fireBellTrigger = fireBellTrigger;
+// The Retry on this toast retries the failed History item (same as Retry in History).
+const _handleToastAction = handleToastAction;
+handleToastAction = function(t){
+  if (t.testRetry) { dismissToast(t.id); if (window.__bellHid) retryHistory(window.__bellHid); return; }
+  return _handleToastAction(t);
+};
 
 const SCENES = [
   { group:'MVP1 — Release 1', projects:['install'], items:[
