@@ -8217,16 +8217,16 @@ document.addEventListener('keydown', e => {
 /* Each installed release year is its own entry (PRD-011). */
 const INSTALLED_PRODUCTS = [
   {
-    id:'nexuscad-2024', name:'Draftly', release:'2024', version:'2024.1.2',
+    id:'nexuscad-2024', name:'Draftly', release:'2025', version:'2025.1.2',
     icon:{bg:'#c0392b',letter:'D',sub:'DFT'},
     desc:'2D and 3D CAD design and drafting. Create precise drawings, annotate, document and collaborate on your designs.',
-    location:'C:\\Program Files\\Draftly 2024',
+    location:'C:\\Program Files\\Draftly 2025',
     size:'7.2 GB', installed:'Jan 15, 2025',
-    patch:'Update 2024.1.2 installed', upToDate:true,
+    patch:'Update 2025.1.2 installed', upToDate:true,
     updates:[
-      {id:'ac24-u3', label:'2024.1.2 Update', version:'2024.1.2', released:'May 2, 2025', status:'installed'},
-      {id:'ac24-u2', label:'2024.1.1 Update', version:'2024.1.1', released:'Feb 18, 2025', status:'installed'},
-      {id:'ac24-u1', label:'2024.1 Update',   version:'2024.1',   released:'Jan 15, 2025', status:'installed'},
+      {id:'ac24-u3', label:'2025.1.2 Update', version:'2025.1.2', released:'May 2, 2025', status:'installed'},
+      {id:'ac24-u2', label:'2025.1.1 Update', version:'2025.1.1', released:'Feb 18, 2025', status:'installed'},
+      {id:'ac24-u1', label:'2025.1 Update',   version:'2025.1',   released:'Jan 15, 2025', status:'installed'},
     ],
     languages:['English','German','Japanese'],
     optional:[
@@ -15063,7 +15063,7 @@ updateWindowState();
     2: ['openProductDetail', function(id){ var p = findProduct(id); return p && p.name === 'Mechanix'; }],
     3: ['updateProduct', function(id){ var p = findProduct(id); return p && p.name === 'Buildry' && !!p.updateState; }],
     4: ['openBrowseDetail', function(id){ var c = findCatalog(id); return c && c.name === 'Draftly'; }],
-    5: ['startEntitledInstall', function(id, pre){ var c = findCatalog(id), sel = pre.sel; return c && c.name === 'Draftly' && sel && String(sel.year) === '2025' && sel.lang === 'German'; }],
+    5: ['startEntitledInstall', function(id, pre){ var c = findCatalog(id), sel = pre.sel; return c && c.name === 'Draftly' && sel && String(sel.year) === '2024' && sel.lang === 'German'; }],
     7: ['setHistoryRange', function(v){ return (v === 'ytd' || v === 'year') && section === 'history'; }],
     8: ['finishUninstall', function(id, pre){ return pre.name === 'Mechanix'; }]
   };
