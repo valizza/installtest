@@ -12642,13 +12642,15 @@ function mvp1GapItem(def){
 
 /* ── Usability test build ─────────────────────────────────────────────────
    test-start : the page participants land on (Installed products, quiet bell).
-   &trigger=bell : about 20 seconds after load, a failed install and a restart item
-   reach the bell with no toast, so the participant has to notice the badge (task 6). */
+   &trigger=bell : about 5 seconds after load, a failed install and a restart item
+   reach the bell and a toast announces the failure (task 6). */
 const BELL_TRIGGER_ARMED = window.__bellTrigger === true;
-const BELL_TRIGGER_DELAY_MS = 20000;
+const BELL_TRIGGER_DELAY_MS = 5000;
 let bellTriggerTimer = null;
 function fireBellTrigger(){
+  window.__bellFired = true;
   routeOutcome('error', 'Modelia 2026 couldn\u2019t install. Check your connection and retry.');
+  addToast('error', 'Modelia 2026 couldn\u2019t install. Check your connection and retry.');
   pushBlocked('Restart your device to finish updating Roadwise 2024.');
 }
 function armBellTrigger(){
@@ -14883,7 +14885,7 @@ updateWindowState();
     7: ['setHistoryFilter', function(v){ return v === 'failed' && section === 'history'; }],
     8: ['finishUninstall', function(id, pre){ return pre.name === 'Mechanix'; }]
   };
-  if (T === 6) { wrap('retryHistory', function(){ return true; }); wrap('openHistoryPage', function(rowId){ return !!rowId; }); }
+  if (T === 6) { wrap('openNotifications', function(){ return !!window.__bellFired; }); wrap('retryHistory', function(){ return true; }); wrap('openHistoryPage', function(rowId){ return !!rowId; }); }
   else if (hooks[T]) wrap(hooks[T][0], hooks[T][1]);
   if (T === 4) wrap('goToSection', function(name){ return name === 'browse'; });
   if (T === 7) setTimeout(function(){
