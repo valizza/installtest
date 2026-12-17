@@ -34,4 +34,4 @@ Open the task 6 link in a fresh tab for each participant. Reloading it starts th
 
 ## Rebuilding
 
-`index.html` is generated from the design prototype by a build script that removes the design notes and changelogs, hides the review controls and adds the test start and bell trigger. Do not edit it by hand. The task layer (`test-task-layer` script, plus the `task` and `success` lines in `syncUrl`) was patched in directly, so add it to the build script before the next rebuild.
+`index.html` is generated from the design prototype by `scripts/build-test-page.mjs` in the design prototype folder (`node scripts/build-test-page.mjs <outDir>`). It removes the design notes and changelogs, hides the review controls, swaps in placeholder product names, and adds the test start, the bell trigger, the per-task start links and the success layer (`scripts/test-task-layer.js`). Do not edit `index.html` by hand.
