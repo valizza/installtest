@@ -12660,7 +12660,7 @@ window.fireBellTrigger = fireBellTrigger;
 
 const SCENES = [
   { group:'MVP1 — Release 1', projects:['install'], items:[
-    { id:'test-start', label:'Usability test — start', run(){ setMvp1Mode(true); navLogin(); resetDemoState(); goToSection('products'); seedBell('empty'); armBellTrigger(); } },
+    { id:'test-start', label:'Usability test — start', run(){ setMvp1Mode(true); navLogin(); resetDemoState(); goToSection(window.__task === 1 ? 'updates' : 'products'); seedBell('empty'); armBellTrigger(); } },
     { id:'mvp1', label:'Overview & checklist (start here)', run(){ setMvp1Mode(true); navLogin(); goToSection('mvp1'); } },
     // Signed out (UXQ-09): local-only surfaces stay; the Access info toast carries the sign-in cue (no in-page banner).
     { id:'mvp1-so-products', label:'Signed out — My Products (local only)', run(){
