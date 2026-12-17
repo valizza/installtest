@@ -14885,6 +14885,7 @@ updateWindowState();
   };
   if (T === 6) { wrap('retryHistory', function(){ return true; }); wrap('openHistoryPage', function(rowId){ return !!rowId; }); }
   else if (hooks[T]) wrap(hooks[T][0], hooks[T][1]);
+  if (T === 4) wrap('goToSection', function(name){ return name === 'browse'; });
   if (T === 7) setTimeout(function(){
     recordHistory('success', 'Draftly 2025 installed.', { ts: Date.now() - 300000 });
     recordHistory('failed', 'Modelia 2026 couldn\u2019t install. Check your connection and retry.', { ts: Date.now() - 900000 });
